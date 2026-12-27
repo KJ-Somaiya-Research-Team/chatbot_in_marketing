@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: quickbite-backend
+    env: python
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # One worker, because each worker loads its own copy of the model.
+    startCommand: gunicorn main:app --workers 1 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_MODEL
+        value: gemini-3.1-flash-lite
+      # Add the key in the Render dashboard.
+      - key: GEMINI_API_KEY
+        sync: false

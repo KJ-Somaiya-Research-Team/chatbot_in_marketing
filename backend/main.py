@@ -14,7 +14,6 @@ from pydantic import BaseModel, Field
 from rag.answer import DECLINE_MESSAGE, NO_ANSWER, GenerationError, build_prompt, cited_numbers, generate
 
 BACKEND = Path(__file__).resolve().parent
-ROOT = BACKEND.parent
 load_dotenv(BACKEND / ".env")
 logger = logging.getLogger("uvicorn.error")
 
@@ -22,23 +21,15 @@ GEMINI_MODEL = os.getenv("GEMINI_API_MODEL", "gemini-3.1-flash-lite")
 
 
 def load_retriever():
-    # Imported here so the API tests do not need to load the models.
-    import numpy as np
-    from sentence_transformers import CrossEncoder, SentenceTransformer
+    # Imported here so the API tests do not need to load the model.
+    from rag.onnx_embedder import OnnxEmbedder
+    from rag.policies import load_policies
+    from rag.retriever import Retriever
 
-    from rag.retriever import RERANKER, Retriever, load_corpus
-
-    settings = json.loads((BACKEND / "rag" / "settings.json").read_text())
-    tuned = settings["embedder"] == "tuned"
-    embedder = str(ROOT / "artifacts" / "embedder") if tuned else "BAAI/bge-small-en-v1.5"
-    retriever = Retriever(
-        load_corpus(ROOT / "data" / "corpus.jsonl"),
-        SentenceTransformer(embedder, device="cpu"),
-        np.load(ROOT / "artifacts" / f"{settings['embedder']}.npy"),
-        CrossEncoder(RERANKER, device="cpu") if settings["mode"] == "rerank" else None,
-        candidates=settings["candidates"],
-    )
-    return retriever, settings
+    settings = json.loads((BACKEND / "quickbite" / "settings.json").read_text())
+    chunks = load_policies(BACKEND / "quickbite" / "policies.md")
+    embedder = OnnxEmbedder(BACKEND / "model")
+    return Retriever(chunks, embedder, embedder.encode([c.search_text for c in chunks])), settings
 
 
 @asynccontextmanager
@@ -49,10 +40,10 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="Support RAG", lifespan=lifespan)
+app = FastAPI(title="QuickBite support", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:5173")],
+    allow_origins=[os.getenv("FRONTEND_URL", "*")],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
@@ -87,7 +78,7 @@ async def health():
 async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     state = request.app.state
     question = body.question.strip()
-    hits = await run_in_threadpool(state.retriever.search, question, state.settings["mode"], 5)
+    hits = await run_in_threadpool(state.retriever.search, question, state.settings["mode"], 3)
 
     def respond(answer: str, declined: bool, cited: list[int] = ()) -> ChatResponse:
         sources = [

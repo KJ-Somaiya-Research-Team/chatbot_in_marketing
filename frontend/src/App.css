@@ -64,7 +64,6 @@ section { margin-bottom: 32px; }
 .source summary { display: flex; gap: 10px; align-items: baseline; cursor: pointer; }
 .source small { display: block; color: var(--muted); }
 .source p { margin: 8px 0; padding-left: 32px; white-space: pre-wrap; color: var(--muted); }
-.source a { padding-left: 32px; color: var(--accent); }
 .other-sources { margin-top: 8px; font-size: 0.92rem; }
 .other-sources > summary { padding: 6px 0; color: var(--muted); cursor: pointer; }
 

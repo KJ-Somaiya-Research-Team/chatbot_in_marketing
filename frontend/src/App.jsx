@@ -3,9 +3,9 @@ import { askQuestion } from "./services/api";
 import "./App.css";
 
 const EXAMPLES = [
-  "How do I connect Google reviews to my website?",
-  "Why is my coupon not applying a discount?",
-  "How long does payment account verification take?",
+  "My order is an hour late. What can I do?",
+  "I got the wrong item. Do I have to return it?",
+  "How long does a UPI refund take?",
 ];
 
 function Source({ source }) {
@@ -19,7 +19,6 @@ function Source({ source }) {
         </span>
       </summary>
       <p>{source.text}</p>
-      <a href={source.url} target="_blank" rel="noreferrer">Open article</a>
     </details>
   );
 }
@@ -98,8 +97,11 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>Support search</h1>
-        <p>Answers from 6,221 Wix help-centre articles. Each question is answered on its own.</p>
+        <h1>QuickBite support</h1>
+        <p>
+          This chatbot uses retrieval-augmented generation (RAG): it finds the relevant QuickBite help articles, answers
+          from them and shows its sources. QuickBite is a demo, so it can't see or change real orders.
+        </p>
       </header>
 
       <main aria-live="polite">
@@ -115,14 +117,14 @@ export default function App() {
             {t.error && <p className="error" role="alert">{t.error}</p>}
           </section>
         ))}
-        {loading && <p className="loading">Searching the articles...</p>}
+        {loading && <p className="loading">Checking the help articles...</p>}
         <div ref={endRef} />
       </main>
 
       <form onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
         <input
           aria-label="Your question"
-          placeholder="Ask a support question"
+          placeholder="Ask about an order, refund or delivery"
           value={draft}
           maxLength={1000}
           onChange={(e) => setDraft(e.target.value)}

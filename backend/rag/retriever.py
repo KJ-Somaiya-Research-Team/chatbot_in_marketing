@@ -3,15 +3,22 @@
 Passages are searched, but articles are ranked, because the relevance labels are per article.
 An article's score is the score of its best passage.
 """
+from __future__ import annotations
+
 import json
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
-from sentence_transformers import CrossEncoder, SentenceTransformer
 
-from .bm25 import BM25
 from .chunking import Chunk, chunk_article
+
+if TYPE_CHECKING:
+    from sentence_transformers import CrossEncoder, SentenceTransformer
+
+    from .onnx_embedder import OnnxEmbedder
 
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 RERANKER = "cross-encoder/ms-marco-MiniLM-L6-v2"
@@ -43,7 +50,7 @@ class Retriever:
     def __init__(
         self,
         chunks: list[Chunk],
-        embedder: SentenceTransformer,
+        embedder: SentenceTransformer | OnnxEmbedder,
         embeddings: np.ndarray,
         reranker: CrossEncoder | None = None,
         candidates: int = 20,
@@ -57,10 +64,16 @@ class Retriever:
         self.reranker = reranker
         self.candidates = candidates
         self.depth = depth
-        self.bm25 = BM25([c.search_text for c in chunks])
         self.article_ids = list(dict.fromkeys(c.article_id for c in chunks))
         position = {a: i for i, a in enumerate(self.article_ids)}
         self.article_of = np.array([position[c.article_id] for c in chunks])
+
+    @cached_property
+    def bm25(self):
+        # Loaded on first use because the web app runs dense search only and does not install scikit-learn.
+        from .bm25 import BM25
+
+        return BM25([c.search_text for c in self.chunks])
 
     def _rank_articles(self, scores: np.ndarray, excluded: np.ndarray | None) -> list[tuple[int, int]]:
         """Return (article, best chunk) pairs, best first."""

@@ -1,0 +1,9 @@
+-r ../backend/requirements.txt
+scipy==1.18.1
+scikit-learn==1.10.0
+torch==2.16.0
+sentence-transformers[train]==6.3.0
+datasets==5.2.0
+pytest==9.2.0
+onnx==1.24.0
+onnxscript==0.7.2
