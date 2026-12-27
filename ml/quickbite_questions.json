@@ -1,0 +1,68 @@
+{
+  "tune": {
+    "covered": [
+      ["my food is taking forever, do i get anything for the wait", "Late or delayed orders"],
+      ["the fries weren't in the bag", "Missing items"],
+      ["they gave me a paneer wrap but i asked for a burger", "Wrong items received"],
+      ["pizza dough was raw in the middle", "Poor food quality"],
+      ["found chicken in my veg biryani", "Vegetarian and non-vegetarian mix-ups"],
+      ["curry leaked all over the bag", "Spilled or damaged orders"],
+      ["app says delivered but nobody came", "Order marked delivered but not received"],
+      ["the rider shouted at me", "Delivery partner behaviour"],
+      ["how many days until i get my money back on upi", "Refund timing and method"],
+      ["does wallet credit run out", "QuickBite credit"],
+      ["i put in the wrong flat number, can i fix it", "Changing the address or order"],
+      ["my promo code isn't working", "Coupons and offers"]
+    ],
+    "uncovered": [
+      "what is the capital of france",
+      "write me a python function to sort a list",
+      "who won the cricket world cup",
+      "how do i become a delivery partner",
+      "recommend a good laptop",
+      "how do i register my restaurant on the app"
+    ]
+  },
+  "test": {
+    "covered": [
+      ["it's been over an hour and still no dinner", "Late or delayed orders"],
+      ["one of the two drinks i paid for is not here", "Missing items"],
+      ["this isn't what i ordered at all", "Wrong items received"],
+      ["do i have to send back the incorrect dish", "Wrong items received"],
+      ["the rice smelled bad and was cold", "Poor food quality"],
+      ["i got food poisoning after eating this", "Poor food quality"],
+      ["there was egg in my vegetarian noodles", "Vegetarian and non-vegetarian mix-ups"],
+      ["the container cracked and soup went everywhere", "Spilled or damaged orders"],
+      ["order shows completed but i never got it", "Order marked delivered but not received"],
+      ["driver was abusive and i feel unsafe", "Delivery partner behaviour"],
+      ["i changed my mind, can i call off the order", "Cancelling an order"],
+      ["will i be charged if i cancel after they start cooking", "Cancelling an order"],
+      ["when will the refund reach my credit card", "Refund timing and method"],
+      ["i paid cash, how would a refund work", "Refund timing and method"],
+      ["can i withdraw my quickbite balance to my bank", "QuickBite credit"],
+      ["i want to add a dessert to an order i already placed", "Changing the address or order"],
+      ["money got deducted but the order failed", "Payment failures and double charges"],
+      ["i was billed twice", "Payment failures and double charges"],
+      ["can i use two discount codes together", "Coupons and offers"],
+      ["is this dish safe for someone with a peanut allergy", "Allergies and ingredients"],
+      ["why is there an extra 20 rupees on my small order", "Delivery fees and tipping"],
+      ["does the rider get the whole tip", "Delivery fees and tipping"],
+      ["let me speak to a real person", "Talking to a human agent"],
+      ["what hours is support open", "Talking to a human agent"]
+    ],
+    "uncovered": [
+      "what's the weather in mumbai tomorrow",
+      "solve 45 times 12",
+      "tell me a joke",
+      "how do i reset my instagram password",
+      "are you hiring software interns",
+      "how many calories are in a margherita pizza",
+      "do you deliver groceries",
+      "is there a monthly membership plan",
+      "can i book a table at a restaurant",
+      "how do i delete my account",
+      "who is the prime minister of india",
+      "what is your company's share price"
+    ]
+  }
+}

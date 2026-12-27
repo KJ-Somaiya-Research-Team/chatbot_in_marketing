@@ -1,0 +1,7 @@
+{
+  "setup": "dense_tuned",
+  "embedder": "tuned",
+  "mode": "dense",
+  "candidates": 20,
+  "threshold": 0.5225
+}

@@ -1,0 +1,10 @@
+{
+  "articles": 17,
+  "threshold": 0.233,
+  "covered_questions": 24,
+  "correct_article_first": 22,
+  "correct_article_in_top_3": 23,
+  "covered_wrongly_refused": 0,
+  "uncovered_questions": 12,
+  "uncovered_refused_by_filter": 1
+}
