@@ -1,35 +1,17 @@
-// ═══════════════════════════════════════════════════════════════
-// API SERVICE — Calls Spring Boot backend
-// ═══════════════════════════════════════════════════════════════
-
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
-export async function sendChatMessage(messages) {
-  try {
-    const response = await fetch(`${API_BASE}/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages })
-    });
+export async function askQuestion(question) {
+  const response = await fetch(`${API_BASE}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  }).catch(() => {
+    throw new Error("The server could not be reached.");
+  });
 
-    const data = await response.json();
-
-    if (data.success) {
-      return data.reply;
-    } else {
-      throw new Error(data.error || "API request failed");
-    }
-  } catch (err) {
-    console.error("API Error:", err);
-    throw err;
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(typeof data?.detail === "string" ? data.detail : "Something went wrong. Please try again.");
   }
-}
-
-export async function healthCheck() {
-  try {
-    const response = await fetch(`${API_BASE}/health`);
-    return response.ok;
-  } catch {
-    return false;
-  }
+  return data;
 }

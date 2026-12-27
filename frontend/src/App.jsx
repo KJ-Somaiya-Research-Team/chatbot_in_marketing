@@ -1,63 +1,134 @@
-import { useState } from "react";
-import Sidebar from "./components/Sidebar";
-import ChatWindow from "./components/ChatWindow";
-import QueueOverlay from "./components/QueueOverlay";
-import useChatEngine from "./hooks/useChatEngine";
+import { useEffect, useRef, useState } from "react";
+import { askQuestion } from "./services/api";
 import "./App.css";
 
+const EXAMPLES = [
+  "How do I connect Google reviews to my website?",
+  "Why is my coupon not applying a discount?",
+  "How long does payment account verification take?",
+];
+
+function Source({ source }) {
+  return (
+    <details className="source" id={source.anchor}>
+      <summary>
+        <span className="number">{source.number}</span>
+        <span>
+          {source.title}
+          {source.heading && <small>{source.heading}</small>}
+        </span>
+      </summary>
+      <p>{source.text}</p>
+      <a href={source.url} target="_blank" rel="noreferrer">Open article</a>
+    </details>
+  );
+}
+
+function openSource(anchor) {
+  const element = document.getElementById(anchor);
+  if (!element) return;
+  const group = element.closest("details.other-sources");
+  if (group) group.open = true;
+  element.open = true;
+  element.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/** Turns [1] and [1, 2] in the answer into buttons that open the matching source. */
+function AnswerText({ text, sources }) {
+  return text.split(/(\[\d+(?:\s*,\s*\d+)*\])/g).map((part, i) => {
+    if (!/^\[\d/.test(part)) return part;
+    return part.match(/\d+/g).map((n) => {
+      const source = sources.find((s) => s.number === Number(n));
+      return source ? (
+        <button key={`${i}-${n}`} className="citation" aria-label={`Show source ${n}`} onClick={() => openSource(source.anchor)}>
+          {n}
+        </button>
+      ) : null;
+    });
+  });
+}
+
+function Reply({ reply, id }) {
+  const sources = reply.sources.map((s) => ({ ...s, anchor: `source-${id}-${s.number}` }));
+  const cited = sources.filter((s) => s.cited);
+  const others = sources.filter((s) => !s.cited);
+  return (
+    <article className={`reply ${reply.declined ? "declined" : ""}`}>
+      <p className="answer">
+        <AnswerText text={reply.answer} sources={sources} />
+      </p>
+      {cited.map((s) => <Source key={s.number} source={s} />)}
+      {others.length > 0 && (
+        <details className="other-sources">
+          <summary>{reply.declined ? "Closest articles found" : "Also retrieved, not cited"}</summary>
+          {others.map((s) => <Source key={s.number} source={s} />)}
+        </details>
+      )}
+    </article>
+  );
+}
+
 export default function App() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const engine = useChatEngine();
+  const [turns, setTurns] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(false);
+  const endRef = useRef(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns.length, loading]);
+
+  async function ask(text) {
+    const question = text.trim();
+    if (!question || loading) return;
+    const id = crypto.randomUUID();
+    setDraft("");
+    setLoading(true);
+    setTurns((all) => [...all, { id, question }]);
+    let result;
+    try {
+      result = { reply: await askQuestion(question) };
+    } catch (error) {
+      result = { error: error.message };
+    }
+    setTurns((all) => all.map((t) => (t.id === id ? { ...t, ...result } : t)));
+    setLoading(false);
+  }
 
   return (
-    <div className="app-container">
-      {/* Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} id="sidebar">
-        <Sidebar
-          onQuickAction={(action) => {
-            setSidebarOpen(false);
-            engine.handleQuickAction(action);
-          }}
-          onEndChat={() => {
-            setSidebarOpen(false);
-            engine.handleEndChat();
-          }}
+    <div className="app">
+      <header>
+        <h1>Support search</h1>
+        <p>Answers from 6,221 Wix help-centre articles. Each question is answered on its own.</p>
+      </header>
+
+      <main aria-live="polite">
+        {turns.length === 0 && (
+          <div className="examples">
+            {EXAMPLES.map((q) => <button key={q} onClick={() => ask(q)}>{q}</button>)}
+          </div>
+        )}
+        {turns.map((t) => (
+          <section key={t.id}>
+            <p className="question">{t.question}</p>
+            {t.reply && <Reply reply={t.reply} id={t.id} />}
+            {t.error && <p className="error" role="alert">{t.error}</p>}
+          </section>
+        ))}
+        {loading && <p className="loading">Searching the articles...</p>}
+        <div ref={endRef} />
+      </main>
+
+      <form onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
+        <input
+          aria-label="Your question"
+          placeholder="Ask a support question"
+          value={draft}
+          maxLength={1000}
+          onChange={(e) => setDraft(e.target.value)}
         />
-      </aside>
-      <div
-        className={`sidebar-overlay ${sidebarOpen ? "active" : ""}`}
-        onClick={() => setSidebarOpen(false)}
-      />
-
-      {/* Chat */}
-      <ChatWindow
-        messages={engine.messages}
-        isThinking={engine.isThinking}
-        showOptions={engine.showOptions}
-        transferCard={engine.transferCard}
-        resolutionCard={engine.resolutionCard}
-        showFollowUp={engine.showFollowUp}
-        onSendMessage={engine.handleSendMessage}
-        onIssueSelect={engine.handleIssueSelection}
-        onMore={engine.handleMoreOptions}
-        onBack={engine.handleBackOptions}
-        onEscalation={engine.handleEscalationChoice}
-        onConnect={engine.startQueue}
-        onAnother={engine.handleAnotherOrder}
-        onEnd={engine.handleEndChat}
-        onRefresh={engine.restartConversation}
-      />
-
-      {/* Queue Overlay */}
-      <QueueOverlay
-        active={engine.queueActive}
-        remaining={engine.queueRemaining}
-        total={engine.queueTotal}
-        priority={engine.queuePriority}
-        position={engine.queuePosition}
-        agentInfo={engine.agentConnectedInfo}
-        onCancel={engine.cancelQueue}
-      />
+        <button type="submit" disabled={loading || !draft.trim()}>Ask</button>
+      </form>
     </div>
   );
 }
